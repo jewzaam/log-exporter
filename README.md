@@ -6,6 +6,14 @@ Watches log files and exports prometheus metrics.  Created to scrape logs from a
 * Autofocus - logs from focusing using NINA (maybe they're standard structure?)
 * [PHD2](https://openphdguiding.org/) - open source guiding software
 
+## Installation
+
+Requires Python 3 and git. Install the dependencies with:
+
+```shell
+pip install -r requirements.txt
+```
+
 ## Setup
 
 You don't need any environment specific settings, just decide what logs you want to export metrics from.
@@ -24,7 +32,7 @@ Given that NINA is a windows application I do run this on windows.  So, the foll
 ```shell
 python log-exporter.py --port 8001 --config config\log-exporter-nina.yaml --logdir "%LocalAppData%\NINA\Logs" --logfileregex ".*\.log"
 python log-exporter.py --port 8002 --config config\log-exporter-autofocus.yaml --logdir "%LocalAppData%\NINA\AutoFocus" --logfileregex ".*\.json"
-python log-exporter.py --port 8003 --config config\log-exporter-nina.yaml --logdir "%UserProfile%\Documents\PHD2" --logfileregex "PHD2_GuideLog.*[0-9]\.txt"
+python log-exporter.py --port 8003 --config config\log-exporter-phd2.yaml --logdir "%UserProfile%\Documents\PHD2" --logfileregex "PHD2_GuideLog.*[0-9]\.txt"
 ```
 
 ### NINA Setup
@@ -56,7 +64,7 @@ Each of the exporters has a set of labels that are applied to all metrics.  **Be
 
 On startup you may want to clear some already exported metrics.  For example, in the nina exporter there are several gauges that are set to **0** on startup.
 
-* `initialize` - array of initialization to run once at exporter startup.  Note this still requires all `common_labels` to have values.
+* `initialize` - **not currently implemented**: the exporter ignores this key, so metrics are not pre-seeded at startup. Intended: array of initialization to run once at exporter startup.  Note this still requires all `common_labels` to have values.
   * `metric` - the metric in the form of a prometheus query
   * `type` - either **gauge** or **counter**
   * `value` - the value to set the metric to
