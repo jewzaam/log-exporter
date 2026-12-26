@@ -58,7 +58,7 @@ def watchFile(filename, frequencySeconds, callback):
                         callback(filename, line)
                     except Exception as e:
                         # one bad line must not end tailing (the file would be re-read from the start)
-                        print("Error processing line in {}: {!r}: {}".format(filename, line, e))
+                        print("Error processing a {}-char line in {}: {}".format(len(line), filename, e))
                         traceback.print_exc()
     except Exception as e:
         # print the error in case it helps debug and remove the file from being tracked
