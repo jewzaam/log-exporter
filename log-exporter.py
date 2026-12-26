@@ -26,8 +26,8 @@ import metrics_utility
             },
             "rules": {
                 "regex": # regex with one match
-                "op":    # set, add, subtract, increment, decrement
-                "value': # static value
+                "op":    # set, add, inc, dec
+                "value": # static value
             }
         }
     ]
@@ -106,44 +106,41 @@ def callback(filename, data):
                 if labelsDict is not None and (matched or cached_value is not None):    
                     # we have somtehing to do! yay.
                     op = rule['op']
-                    if labelsDict is None:
-                        rule['cached_value'] = value
-                    else:
-                        #print("{}({}, {}, {})".format(op,name,value,labelsDict))
-                        #print("rule: {}".format(rule))
-                        #print("data: {}".format(data))
-                        if op == 'add' and value is not None:
-                            # gauge
-                            metrics_utility.add(name, float(value), labelsDict)
-                        if op == 'set' and value is not None:
-                            # gauge
-                            metrics_utility.set(name, float(value), labelsDict)
-                        if op == 'inc':
-                            # counter
-                            metrics_utility.inc(name, labelsDict)
-                        if op == 'dec':
-                            # counter
-                            metrics_utility.dec(name, labelsDict)
-                        
-                        # wipe cached value if we have one
-                        if 'cached_value' in rule:
-                            rule['cached_value'] = None
+                    #print("{}({}, {}, {})".format(op,name,value,labelsDict))
+                    #print("rule: {}".format(rule))
+                    #print("data: {}".format(data))
+                    if op == 'add' and value is not None:
+                        # gauge
+                        metrics_utility.add(name, float(value), labelsDict)
+                    if op == 'set' and value is not None:
+                        # gauge
+                        metrics_utility.set(name, float(value), labelsDict)
+                    if op == 'inc':
+                        # counter
+                        metrics_utility.inc(name, labelsDict)
+                    if op == 'dec':
+                        # counter
+                        metrics_utility.dec(name, labelsDict)
+                    
+                    # wipe cached value if we have one
+                    if 'cached_value' in rule:
+                        rule['cached_value'] = None
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Export logs as prometheus metrics.")
     parser.add_argument("--port", type=int, help="port to expose metrics on")
-    parser.add_argument("--config", type=str, help="log parsing configuration file")
+    parser.add_argument("--config", type=str, required=True, help="log parsing configuration file")
     parser.add_argument("--logdir", type=str, help="base directory for target logs")
     parser.add_argument("--logfileregex", type=str, help="regex to match a log filename")
     
     args = parser.parse_args()
     
-    # Start up the server to expose the metrics.
-    metrics_utility.metrics(args.port)
-
-    # load configuration
+    # load configuration first so a bad config fails before the server starts
     with open(args.config, 'r') as f:
         global_config = yaml.load(f, Loader=yaml.FullLoader)
+
+    # Start up the server to expose the metrics.
+    metrics_utility.metrics(args.port)
     
     # initialize 
     init()

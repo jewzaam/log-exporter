@@ -2,6 +2,7 @@
 import time
 import re
 import os
+import traceback
 from threading import Thread
 
 filesWatched = []
@@ -24,7 +25,12 @@ def findNewestFile(directory, logfileregex):
             m = re.match(logfileregex, name)
             if m is not None:
                 filename = os.path.join(root, name)
-                mtime = os.path.getmtime(filename)
+                try:
+                    mtime = os.path.getmtime(filename)
+                except OSError as e:
+                    # file vanished (rotated/deleted) during the scan; skip it
+                    print("Skipping {}: {}".format(filename, e))
+                    continue
                 if mtime >= now - 30*60:
                     # file was modified in the last 30 minutes.  consider it. else ignore it.
                     filemtimes[mtime] = filename
@@ -48,10 +54,16 @@ def watchFile(filename, frequencySeconds, callback):
                 if not line:
                     time.sleep(frequencySeconds)
                 else:
-                    callback(filename, line)
+                    try:
+                        callback(filename, line)
+                    except Exception as e:
+                        # one bad line must not end tailing (the file would be re-read from the start)
+                        print("Error processing line in {}: {!r}: {}".format(filename, line, e))
+                        traceback.print_exc()
     except Exception as e:
         # print the error in case it helps debug and remove the file from being tracked
-        print(e)
+        print("Error watching {}: {}".format(filename, e))
+        traceback.print_exc()
         if filename in filesWatched:
             filesWatched.remove(filename)
         pass
@@ -59,7 +71,11 @@ def watchFile(filename, frequencySeconds, callback):
 def watchDirectory(logdir, logfileregex, frequencySeconds, callback):
     while True:
         newestLogFile = findNewestFile(logdir, logfileregex)
+        warned = False
         while newestLogFile is None or newestLogFile in filesWatched:
+            if newestLogFile is None and not warned:
+                print("No recent log file matching '{}' in '{}', waiting".format(logfileregex, logdir))
+                warned = True
             time.sleep(frequencySeconds)
             newestLogFile = findNewestFile(logdir, logfileregex)
 
